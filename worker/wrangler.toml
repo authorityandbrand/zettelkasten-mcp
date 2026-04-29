@@ -1,0 +1,65 @@
+name = "zette"
+main = "index.js"
+compatibility_date = "2026-02-25"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+WORKER_VERSION = "0.1.0"
+SERVER_NAME    = "zettelkasten-mcp"
+SERVER_VERSION = "1.2.1"
+LOG_LEVEL      = "info"
+
+# Case scoping — surfaced at GET /.
+CASE_NUMBER    = "4:25-cv-00952-ALM-BD"
+CASE_NAME      = "Nguyen v. Fay Servicing LLC"
+
+# Enable the Drive sync path only when this is "true" AND the GAUTH binding
+# is wired below AND DRIVE_FOLDER_ID is set as a secret. When any of those
+# are missing, zette runs as a pure D1 notary — every tool still works, just
+# without a Drive mirror.
+DRIVE_SYNC_ENABLED = "false"
+
+# Secrets (set via `wrangler secret put`):
+#   DRIVE_FOLDER_ID     — Google Drive case folder that holds the canonical .md corpus
+#   APPS_SCRIPT_URL     — existing Apps Script web-app deployment URL (Drive automation)
+#   APPS_SCRIPT_SECRET  — HMAC secret for Worker → Apps Script requests
+#   WEBHOOK_SECRET      — HMAC secret the Apps Script signs webhooks with (inbound)
+
+# =============================================================================
+# Google auth: delegate to google-auth-worker (SA-first, JWT-based).
+# gws-worker is intentionally NOT bound here — its auth is currently broken
+# (revoked refresh_token, no GAUTH delegation). When that is fixed upstream,
+# a separate PR can add `[[services]] binding = "GWS"` without code changes.
+# =============================================================================
+[[services]]
+binding = "GAUTH"
+service = "google-auth-worker"
+
+# Optional: federal litigation REST API — used to verify violation_id /
+# docket_entry_id cross-refs on write.
+# [[services]]
+# binding = "SVC_LITIGATION_API"
+# service = "litigation-api"
+
+# =============================================================================
+# Storage
+# =============================================================================
+
+# D1: notes, tags, links, FTS5 index, append-only audit ledger.
+# Create with: npx wrangler d1 create zette
+[[d1_databases]]
+binding       = "DB"
+database_name = "zette"
+database_id   = "REPLACE_WITH_D1_ID"
+
+# KV: Drive read-through cache (5 min TTL), idempotency tokens,
+# webhook replay-protection nonces.
+[[kv_namespaces]]
+binding = "KV"
+id      = "REPLACE_WITH_KV_ID"
+
+# R2 "release tier" — canonical markdown snapshots per discovery milestone,
+# plus the SHA-256 integrity ledger. Evidence-grade retention.
+[[r2_buckets]]
+binding     = "NOTES"
+bucket_name = "zette-release"

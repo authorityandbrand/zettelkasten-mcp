@@ -1,0 +1,17 @@
+{
+  "name": "zette-worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloudflare Worker exposing the zettelkasten-mcp tool surface as MCP-over-HTTP.",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "./deploy.sh",
+    "db:init": "wrangler d1 execute zettelkasten --file=schema.sql",
+    "db:init:local": "wrangler d1 execute zettelkasten --local --file=schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^3.90.0"
+  }
+}
